@@ -5,31 +5,27 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Session;
 
-class PostController extends Controller
+class PostsController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Mostrar listado de publicaciones
      */
     public function index()
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))->get($url . '/post');
-        
-        if($response->successful())
-        {
-            $posts = $response->json();
+        $url = env('URL_BASE_API', "https://dummyjson.com");
+        $response = Http::acceptJson()->get($url . '/posts');
+
+        if ($response->successful()) {
+            $posts = $response->json()['posts'] ?? [];
             return view('post.index', compact('posts'));
-        }
-        else
-        {
+        } else {
             abort($response->status());
         }
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Mostrar formulario de creación
      */
     public function create()
     {
@@ -37,191 +33,86 @@ class PostController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Guardar una nueva publicación
      */
     public function store(Request $request)
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))->post($url . '/post', [
+        $url = env('URL_BASE_API', "https://dummyjson.com");
+        $response = Http::acceptJson()->post($url . '/posts/add', [
             'title' => $request->title,
-            'body' => $request->body,
-            'tags' => $request->tags 
+            'body'  => $request->body,
+            'tags'  => $request->tags
         ]);
 
-        if($response->successful())
-        {
+        if ($response->successful()) {
             session()->flash('message', 'Post creado exitosamente');
             return redirect()->route('post.index');
-        }
-        elseif($response->status() == Response::HTTP_BAD_REQUEST)
-        {
-            $errors = $response->json()['errors'];
-            return redirect()->route('post.create')->withInput()->withErrors($errors);
-        }
-        else
-        {
-            abort($response->status());
-        }  
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))->get($url . '/post/' . $id);
-
-        if($response->successful())
-        {
-            $post = $response->json();
-            return view('post.show', compact('post'));
-        }
-        elseif($response->status() == Response::HTTP_NOT_FOUND)
-        {
-            abort(404, 'Post no encontrado');
-        }
-        else
-        {
+        } else {
             abort($response->status());
         }
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Mostrar formulario de edición
      */
     public function edit(string $id)
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))->get($url . '/post/' . $id);
+        $url = env('URL_BASE_API', "https://dummyjson.com");
+        $response = Http::acceptJson()->get($url . '/posts/' . $id);
 
-        if($response->successful())
-        {
+        if ($response->successful()) {
             $post = $response->json();
             return view('post.edit', compact('post'));
-        }
-        elseif($response->status() == Response::HTTP_NOT_FOUND)
-        {
-            return redirect()->route('post.index')->with('error', 'Post no encontrado');
-        }
-        else
-        {
+        } else {
             abort($response->status());
-        }   
+        }
     }
 
     /**
-     * Update the specified resource in storage.
+     * Actualizar publicación
      */
     public function update(Request $request, string $id)
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))->put($url . '/post/' . $id, [
+        $url = env('URL_BASE_API', "https://dummyjson.com");
+        $response = Http::acceptJson()->put($url . '/posts/' . $id, [
             'title' => $request->title,
-            'body' => $request->body,
-            'tags' => $request->tags
+            'body'  => $request->body,
+            'tags'  => $request->tags
         ]);
 
-        if($response->successful())
-        {
+        if ($response->successful()) {
             session()->flash('message', 'Post actualizado exitosamente');
             return redirect()->route('post.index');
-        }
-        elseif($response->status() == Response::HTTP_BAD_REQUEST)
-        {
-            $errors = $response->json()['errors'];
-            return redirect()->route('post.edit', $id)->withInput()->withErrors($errors);
-        }
-        else
-        {
+        } else {
             abort($response->status());
-        }  
+        }
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Eliminar publicación
      */
     public function destroy(string $id)
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))->delete($url . '/post/' . $id);
+        $url = env('URL_BASE_API', "https://dummyjson.com");
+        $response = Http::delete($url . '/posts/' . $id);
 
-        if($response->successful())
-        {
+        if ($response->successful()) {
             session()->flash('message', 'Post eliminado exitosamente');
             return redirect()->route('post.index');
-        }
-        elseif($response->status() == Response::HTTP_BAD_REQUEST)
-        {
-            $errors = $response->json()['errors'];
-            return redirect()->route('post.index')->withInput()->withErrors($errors);
-        }
-        else
-        {
+        } else {
             abort($response->status());
-        }  
+        }
     }
 
-    /**
-     * Agregar o quitar like a un post
-     */
-    public function toggleLike(string $id)
+    public function toggleLike($id)
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))
-                        ->post($url . '/post/' . $id . '/toggle-like');
-
-        if($response->successful()) 
-        {
-            $data = $response->json();
-            session()->flash('message', $data['message'] ?? 'Like actualizado exitosamente');
-        }  
-        else
-        {
-            session()->flash('error', 'Error actualizando el like');
-        }   
-        
-        return redirect()->back();
+        // Aquí iría la lógica para dar o quitar like
+        return redirect()->route('post.index')->with('success', '¡Like actualizado!');
     }
 
-    /**
-     * Agregar o quitar dislike a un post
-     */
-    public function toggleDislike(string $id)
+    public function toggleDislike($id)
     {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))
-                        ->post($url . '/post/' . $id . '/toggle-dislike');
-
-        if($response->successful()) 
-        {
-            $data = $response->json();
-            session()->flash('message', $data['message'] ?? 'Dislike actualizado exitosamente');
-        }  
-        else
-        {
-            session()->flash('error', 'Error actualizando el dislike');
-        }   
-        
-        return redirect()->back();
-    }
-
-    /**
-     * Incrementar contador de vistas
-     */
-    public function incrementViews(string $id)
-    {
-        $url = env('URL_BASE_API', "http://localhost:8000");
-        $response = Http::acceptJson()->withToken(Session::get('token'))
-                        ->post($url . '/post/' . $id . '/view');
-
-        if($response->successful()) 
-        {
-            return response()->json(['success' => true]);
-        }  
-        else
-        {
-            return response()->json(['success' => false], 500);
-        }   
+        // Aquí iría la lógica para dar o quitar dislike
+        return redirect()->route('post.index')->with('success', '¡Dislike actualizado!');
     }
 }
