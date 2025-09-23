@@ -36,21 +36,38 @@ class PostsController extends Controller
      * Guardar una nueva publicación
      */
     public function store(Request $request)
-    {
-        $url = env('URL_BASE_API', "https://dummyjson.com");
-        $response = Http::acceptJson()->post($url . '/posts/add', [
-            'title' => $request->title,
-            'body'  => $request->body,
-            'tags'  => $request->tags
-        ]);
+{
+    // Validar los datos del formulario
+    $request->validate([
+        'title' => 'required|string|max:255',
+        'body'  => 'required|string',
+        'tags'  => 'required|string'
+    ]);
 
-        if ($response->successful()) {
-            session()->flash('message', 'Post creado exitosamente');
-            return redirect()->route('post.index');
-        } else {
-            abort($response->status());
-        }
+    $url = env('URL_BASE_API', "https://dummyjson.com");
+
+    // Convertir tags en un array
+    $tags = is_string($request->tags) ? explode(',', $request->tags) : (array) $request->tags;
+
+    // Realizar la solicitud a la API
+    $response = Http::acceptJson()->withHeaders([
+        'Content-Type' => 'application/json'
+    ])->post($url . '/posts/add', [
+        'title'  => $request->title,
+        'body'   => $request->body,
+        'tags'   => $tags,
+        'userId' => 1 // Ajusta según la documentación de la API
+    ]);
+
+    if ($response->successful()) {
+        session()->flash('message', 'Post creado exitosamente');
+        return redirect()->route('post.index');
+    } else {
+        // Mostrar el error para depuración
+        dd($response->status(), $response->body());
+        abort($response->status());
     }
+}
 
     /**
      * Mostrar formulario de edición
